@@ -13,6 +13,7 @@ Prompt collection for security professionals, bug bounty hunters and students wo
 | [`prompts/bug-bounty.md`](prompts/bug-bounty.md) | Scope mapping, mobile, OAuth, business logic, monitoring, triage, reports |
 | [`prompts/content-discovery-and-api.md`](prompts/content-discovery-and-api.md) | Content discovery, API discovery, REST, GraphQL, ffuf/dirsearch |
 | [`prompts/pentest-methodology.md`](prompts/pentest-methodology.md) | SPA, black-box, hybrid, SSRF, IDOR, uploads, chaining, report template |
+| [`prompts/supabase-audit.md`](prompts/supabase-audit.md) | (Español) Auditoría defensiva de proyectos Supabase: RLS, Auth, Storage, Edge Functions, Realtime, CI continuo |
 
 ## How to use
 
