@@ -1,28 +1,35 @@
-# Web Application Security and Bug Bounty Prompts for ChatGPT
+# ChatGPT Prompts for Authorized Web Security Testing
 
-This repository is a collection of carefully curated ChatGPT prompts to assist security researchers, bug bounty hunters, and penetration testers in their work. These prompts cover a range of topics from identifying common vulnerabilities in web applications to more advanced techniques for bypassing security measures.
+Prompt collection for security professionals, bug bounty hunters and students working on **systems they are authorized to test** (signed engagement, a bug bounty program's scope, or their own lab).
 
-## Table of Contents
-1. **General Web Application Security**
-   - Prompts to generate insights on common web vulnerabilities
-   - How to use OWASP Top 10 prompts for testing and mitigation strategies
-   - Crafting prompts for testing security measures like CSP and strict headers
-   - End-to-end penetration test walkthrough prompts
-   - Prompts for testing and bypassing Web Application Firewalls (WAFs) and Intrusion Prevention Systems (IPS)
-   - Prompts to audit authentication and authorization mechanisms
-   - Generating best practices for managing API keys, tokens, and secrets
+> Fork of [IamNiskey/CHAPTGPT-PROMPT-FOR-ETHICAL-HACKING](https://github.com/IamNiskey/CHAPTGPT-PROMPT-FOR-ETHICAL-HACKING), reworked with a shared template, variables, output contracts and remediation focus.
 
-2. **Bug Bounty Hunting**
-   - Prompts for discovering and exploiting high-severity vulnerabilities
-   - How to use ChatGPT to identify logic flaws and bypass defense mechanisms
-   - Prompts for finding SSRF, RCE, and OAuth misconfigurations
-   - Techniques to generate prompts for discovering hidden files, directories, and API endpoints
-   - Crafting advanced prompts to simulate real-world bug bounty scenarios
+## Structure
 
-## How to Use
-- **For Web Security Testing**: Use these prompts to guide ChatGPT in providing actionable insights into vulnerability detection, bypass techniques, and secure coding practices.
-- **For Bug Bounty Hunting**: The bug bounty section provides prompt ideas to help you focus on finding impactful vulnerabilities, business logic flaws, and leveraging misconfigurations for exploitation.
+| File | Contents |
+|---|---|
+| [`prompts/00-template.md`](prompts/00-template.md) | **Start here.** Context, output and safety blocks to paste before any prompt, plus the iteration workflow |
+| [`prompts/web-app-security.md`](prompts/web-app-security.md) | Vulnerability checklists, OWASP, CSP/headers, WAF testing, auth audit, secrets |
+| [`prompts/bug-bounty.md`](prompts/bug-bounty.md) | Scope mapping, mobile, OAuth, business logic, monitoring, triage, reports |
+| [`prompts/content-discovery-and-api.md`](prompts/content-discovery-and-api.md) | Content discovery, API discovery, REST, GraphQL, ffuf/dirsearch |
+| [`prompts/pentest-methodology.md`](prompts/pentest-methodology.md) | SPA, black-box, hybrid, SSRF, IDOR, uploads, chaining, report template |
 
-## Contributions
-We encourage contributions to expand this collection with additional security-focused ChatGPT prompts. Whether you specialize in a particular vulnerability type or have experience with unique testing methodologies, your input is welcomed!
+## How to use
 
+1. Fill in and paste the **context block** from `00-template.md` (authorization, scope, rules of engagement, target profile).
+2. Paste the **output contract** and **safety** blocks.
+3. Paste one task prompt, replacing `{variables}`.
+4. Iterate: plan, hypotheses, validate one at a time, report.
+5. **Verify** all commands, flags, standards editions and references before use. Models can be wrong or outdated.
+
+## What changed from the original
+
+- Added authorization/scope context and a non-destructive-proof policy to every workflow.
+- Parameterized prompts (`{target}`, `{stack}`, `{auth type}`, ...) and added a structured output format with remediation.
+- Corrected technical inaccuracies (e.g. HSTS/CSP do not affect CLI tools, "wildcard DNS" terminology) and removed risky advice (uploading payloads to VirusTotal, persistence).
+- Reframed WAF "evasion" as WAF effectiveness testing; reframed persistence as bounded impact demonstration.
+- Removed duplicated topics across files, added missing steps (triage, report writing), renamed files to `.md`.
+
+## Responsible use
+
+Only test what you own or have explicit written permission to test. Respect program scope, rate limits and data-handling rules. Do not paste client data or undisclosed vulnerabilities into third-party AI services unless your contract allows it. The authors take no responsibility for misuse.
