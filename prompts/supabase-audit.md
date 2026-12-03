@@ -21,7 +21,7 @@
 - Crear usuarios de prueba A y B **ya es una modificación**: hazlo solo en staging/local.
 
 ### 0.2 "READ ONLY" debe ser técnico, no solo una frase en el prompt
-- **MCP de Supabase:** conéctalo en modo solo lectura (`read_only=true`) y acotado a un solo proyecto (`project_ref`). Nunca lo conectes a producción con permisos de escritura.
+- **MCP de Supabase:** en el servidor alojado usa los parámetros de URL `?project_ref=<ref>&read_only=true` (en el paquete npm: `--project-ref` y `--read-only`). `project_ref` limita el acceso a un solo proyecto; `read_only` ejecuta las consultas con un usuario Postgres de solo lectura y desactiva herramientas que modifican (migraciones, despliegue de funciones). Aplica solo a operaciones de base de datos, así que revisa también qué otras herramientas quedan habilitadas. Nunca lo conectes a producción con permisos de escritura.
 - **SQL directo:** usa un rol dedicado de auditoría con `GRANT SELECT` sobre catálogos, sin acceso a datos de tablas de usuario, y/o inicia sesión con `SET default_transaction_read_only = on;`.
 - **Sin `service_role` en el chat.** Nunca pegues ni configures la `service_role` key ni la `secret key` en el asistente.
 
@@ -37,7 +37,7 @@
 Claves (`anon` es pública, pero `service_role`, secret keys, JWT secret y claves OAuth **no**), `.env`, filas con datos personales, logs con tokens, dumps con datos. Si ya se enviaron por error: **rota la credencial**.
 
 ### 0.5 Punto de partida gratuito: los advisors de Supabase
-Antes de usar la IA, ejecuta los **Security Advisors** (Dashboard → Advisors, o `supabase db advisors` si tu CLI lo soporta; VERIFY). Dan hallazgos como tablas sin RLS, vistas `SECURITY DEFINER`, `search_path` mutable y extensiones en `public`. Pega esos resultados como entrada del Prompt 1.
+Antes de usar la IA, ejecuta los **Security Advisors** (Dashboard → Advisors, la herramienta `get_advisors` del MCP, o el comando `supabase db advisors` en versiones recientes del CLI, que usa el linter `splinter`). Los flags han cambiado entre versiones del CLI (por ejemplo `--type security`, `--fail-on`, y el modo de apuntar a local/remoto): confirma con `supabase db advisors --help` en tu versión. Dan hallazgos como tablas sin RLS, vistas `SECURITY DEFINER`, `search_path` mutable y extensiones en `public`. Pega esos resultados como entrada del Prompt 1.
 
 ### 0.6 Bloque de contexto (pégalo antes de cada prompt)
 
@@ -90,7 +90,7 @@ FORMATO DE SALIDA:
 > - tablas sin RLS en esquemas expuestos y tablas con RLS activado pero **sin políticas** (acceso denegado) o con `FORCE ROW LEVEL SECURITY` ausente cuando aplique,
 > - privilegios de `anon`, `authenticated` y `PUBLIC` (`GRANT` sobre tablas, secuencias y funciones; `ALTER DEFAULT PRIVILEGES`),
 > - funciones `SECURITY DEFINER` (propietario, `search_path` fijo, validación de `auth.uid()`, permisos `EXECUTE` a `PUBLIC`/`anon`),
-> - **vistas**: en Postgres 15+ una vista salta RLS salvo que use `security_invoker = true`; vistas y materialized views en esquemas expuestos,
+> - **vistas**: en Postgres 15+ una vista salta RLS salvo que use `security_invoker = true` (revisa también rutas de escritura a través de la vista); vistas y materialized views en esquemas expuestos,
 > - esquemas expuestos por la API (`db_schemas`), extensiones en `public`, `pg_graphql` y la introspección,
 > - Edge Functions (autenticación, `verify_jwt`, CORS), Storage, Realtime, Auth y JWT,
 > - cualquier fuga de información sensible en nombres, comentarios o defaults.
@@ -107,7 +107,7 @@ FORMATO DE SALIDA:
 > - políticas `PERMISSIVE` que se combinan por OR y anulan restricciones; uso de `RESTRICTIVE` cuando corresponda,
 > - tablas relacionadas, claves foráneas y vistas que permitan eludir el aislamiento,
 > - funciones usadas por las políticas (`SECURITY DEFINER`, recursión, `search_path`),
-> - comportamiento con usuario anónimo y con **usuarios anónimos de Supabase (sign-in anónimo), que tienen rol `authenticated`**.
+> - comportamiento con el rol `anon` y con **usuarios de sign-in anónimo de Supabase, que usan el rol `authenticated`** y se distinguen por el claim `is_anonymous` del JWT (las políticas `to authenticated` también les aplican; añade la comprobación `is_anonymous` si no deben acceder).
 >
 > Genera una **matriz** (tabla x operación x rol: anon / A / B / admin) con resultado esperado y real. Escenarios con usuarios ficticios A y B, en staging o local. Entrega el SQL de pruebas y las propuestas de corrección **por separado**, sin ejecutar nada.
 
@@ -137,7 +137,7 @@ FORMATO DE SALIDA:
 
 ### Prompt 9: PostgreSQL (consultas de diagnóstico de solo lectura)
 
-> Actúa como DBA especializado en seguridad PostgreSQL. Entrega **consultas de solo lectura** sobre catálogos (`pg_roles`, `pg_namespace`, `pg_class`, `pg_policies`, `pg_proc`, `information_schema.role_table_grants`, `pg_extension`, `pg_default_acl`) para listar: roles y atributos (`rolbypassrls`, `rolsuper`, `rolinherit`), privilegios sobre tablas, secuencias y funciones, esquemas expuestos, funciones `SECURITY DEFINER` y su `proconfig` (`search_path`), vistas sin `security_invoker`, extensiones y su esquema, configuración de `search_path` por rol, tablas sin RLS y políticas por tabla. Para cada problema entrega una corrección independiente con efectos secundarios y rollback. Indica qué consultas pueden ser pesadas en producción.
+> Actúa como DBA especializado en seguridad PostgreSQL. Entrega **consultas de solo lectura** sobre catálogos (`pg_roles`, `pg_namespace`, `pg_class`, `pg_policies`, `pg_proc`, `information_schema.role_table_grants`, `pg_extension`, `pg_default_acl`) para listar: roles y atributos (`rolbypassrls`, `rolsuper`, `rolinherit`), privilegios sobre tablas, secuencias y funciones, esquemas expuestos, funciones `SECURITY DEFINER` y su `proconfig` (`search_path`), vistas sin `security_invoker`, materialized views (no admiten `security_invoker` y no aplican RLS al leer: no las expongas en la API), extensiones y su esquema, configuración de `search_path` por rol, tablas sin RLS y políticas por tabla. Para cada problema entrega una corrección independiente con efectos secundarios y rollback. Indica qué consultas pueden ser pesadas en producción.
 
 ### Prompt 10: Secretos y claves
 
@@ -145,7 +145,7 @@ FORMATO DE SALIDA:
 
 ### Prompt 11: Pruebas automatizadas
 
-> Diseña pruebas automatizadas para mi proyecto, ejecutables en **local o branch**, nunca en producción. Usa `pgTAP` con `supabase test db` y helpers como `basejump-supabase_test_helpers` (VERIFY disponibilidad), simulando roles con `set local role authenticated` y claims JWT (`request.jwt.claims`). Cubre: pruebas positivas y negativas de RLS por operación, aislamiento A/B, usuario anónimo, privilegios de roles, Storage, RPC, Auth y Edge Functions (con `deno test`). Incluye pruebas de regresión que fallen cuando aparezca una tabla nueva sin RLS o una función `SECURITY DEFINER` sin `search_path`. Datos y usuarios 100 % ficticios.
+> Diseña pruebas automatizadas para mi proyecto, ejecutables en **local o branch**, nunca en producción. Usa `pgTAP` con `supabase test db` y helpers comunitarios `basejump@supabase_test_helpers` (se instalan vía database.dev; `tests.rls_enabled(schema)` comprueba RLS por esquema; Supabase recomienda activarlos solo dentro de la suite de tests, no en producción), simulando roles con `set local role authenticated` y claims JWT (`request.jwt.claims`). Cubre: pruebas positivas y negativas de RLS por operación, aislamiento A/B, usuario anónimo, privilegios de roles, Storage, RPC, Auth y Edge Functions (con `deno test`). Incluye pruebas de regresión que fallen cuando aparezca una tabla nueva sin RLS o una función `SECURITY DEFINER` sin `search_path`. Datos y usuarios 100 % ficticios.
 
 ### Prompt 12: Plan de remediación
 
